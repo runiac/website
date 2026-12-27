@@ -24,7 +24,7 @@ Run a local deployment in the newly created `my-runiac-terraform-project` folder
 runiac deploy -a <azure-subscription-id> --local
 ```
 
-Open `step1/default/main.tf` and start adding resources. Once ready to test run the same `runiac deploy` command.
+Open `step1_default/main.tf` and start adding resources. Once ready to test run the same `runiac deploy` command.
 
 ## Step 3: Run a destroy (Clean up)
 

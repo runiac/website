@@ -55,6 +55,7 @@ module.exports = {
         },
         // { to: "blog", label: "Blog", position: "left" },
         // right
+        { type: "docsVersionDropdown", position: "right" },
         {
           href: "https://github.com/optum/runiac",
           position: "right",
@@ -113,6 +114,11 @@ module.exports = {
       {
         docs: {
           sidebarPath: require.resolve("./sidebars.js"),
+          // docs/ is about the next release. See README.md for what to do when it is released
+          lastVersion: "0.0.18",
+          versions: {
+            current: { label: "0.1.0 (not released yet)", path: "next", banner: "unreleased" },
+          },
           // Please change this to your repo.
           editUrl: "https://github.com/runiac/website/edit/main/",
         },

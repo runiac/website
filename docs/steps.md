@@ -11,7 +11,7 @@ slug: /steps
     - output variables of `step1` will be sent into `step2`
     - output variables of `step1` and `step2` will be passed into `step3`
     - so on, so forth
-- Steps will automatically execute tests after a successful deployment, these are primarily used for smoke testing (see below)
+- Steps automatically run their [tests](step-tests.md) after a successful deployment, and the next steps wait for them
 - Steps have two types of deployment, `Primary` and `Regional`.
 
 ## Execution Patterns

@@ -5,18 +5,17 @@ slug: /runners
 
 ## ARM Templates (Azure Resource Manager)
 
-Support for ARM template deployments is currently in preview. See the [examples/arm-azure-hello-world](https://github.com/Optum/runiac/tree/main/examples/arm-azure-hello-world)
-example for a quick start project you can refer to.
+Support for ARM template deployments is currently in preview. See the [ARM starter](https://github.com/runiac/runiac-starter-arm-azure-hello-world) for a quick start project you can refer to.
 
 ### Configuration
 
-You can tell runiac to deploy ARM templates by setting the following `runner` key in your `runiac.yml` file:
+Pass `--runner arm` to deploy ARM templates:
 
-```yaml
-runner: arm
+```bash
+runiac deploy --runner arm
 ```
 
-Alternatively, you can specify this by passing `--runner arm` as part of the runniac CLI invocation.
+The `runner` key in `runiac.yml` has no effect, because the CLI always passes this flag.
 
 You must create a `main.json` file in each step that contains ARM templates. Your `main.json` can contain any valid ARM
 template deployment, including any template control ARM features, such as remote linked templates.
@@ -25,13 +24,7 @@ template deployment, including any template control ARM features, such as remote
 
 ### Configuration
 
-You can tell runiac to deploy Terraform-based infrastructure by setting the following `runner` key in your `runiac.yml` file:
-
-```yaml
-runner: terraform
-```
-
-Alternatively, you can specify this by passing `--runner terraform` as part of the runniac CLI invocation.
+Terraform is the default runner, so there is nothing to set.
 
 ### Using Previous Step Output Variables
 
@@ -98,12 +91,12 @@ variable "runiac_region" {
 
 variable "runiac_namespace" {
   type        = string
-  description = "The namespace for this Terraform run" # During PR, this value is set to `pr-{changeId}`, ie. pr-3
+  description = "The namespace for this Terraform run" # With --pull-request, this is the given ID. With --local, it is your user name
 }
 
 variable "runiac_environment" {
   type        = string
-  description = "Designates the production level of the associated resource" # During PR, this value is set to `pr`
+  description = "The environment given with -e"
 }
 
 variable "runiac_app_version" {
@@ -118,7 +111,7 @@ variable "runiac_account_id" {
 
 variable "runiac_target_account_id" {
   type        = string
-  description = "The account id that the step function told the fargate task to deploy to"
+  description = "ID of the target account"
 }
 
 variable "runiac_deployment_ring" {
@@ -126,9 +119,14 @@ variable "runiac_deployment_ring" {
   description = "The deployment ring currently being executed in"
 }
 
-variable "runiac_stage" {
-  type = string
-  description = "The stage currently being executed in"
+variable "runiac_project" {
+  type        = string
+  description = "The name of the project"
+}
+
+variable "runiac_primary_region" {
+  type        = string
+  description = "The primary region of this run"
 }
 
 variable "runiac_track" {
@@ -149,40 +147,13 @@ variable "runiac_region_deploy_type" {
 
 ### Tests
 
-Tests within a step will automatically be executed after a successful deployment.
-
-#### Test Convention Requirements
-
-- Need to be defined in a `tests` directory within the _step_'s directory.
-- Need to be golang tests OR compiled to an executable named `tests.test`
-  - If using golang tests, runiac Build Container will compile the tests to an executable automatically as part of container build process
-  - Golang tests are the recommendation (ie. Terratest).
-- The tests directory will receive the terraform outputs of the step as `TF_VAR` environment variables
-
-For example in the following source code directory:
-
-```bash
-step1_aws/
-├── tests
-│   └── step_test.go
-├── backend.tf
-├── outputs.tf
-├── providers.tf
-├── read_only_role.tf
-├── shared.tf
-├── variables.tf
-└── versions.tf
-```
-
-runiac will then execute `tests.test` after a successful step deployment.
+Put Go tests in a `tests` folder inside a step, and runiac runs them right after it deployed the step. See [step tests](step-tests.md).
 
 ### Conventions and Supported Configurations
 
 #### Backend
 
 ##### [Type](https://www.terraform.io/docs/backends/types/index.html)
-
-By convention the backend type will be automatically configured.
 
 Supported Types:
 
@@ -191,34 +162,39 @@ Supported Types:
 - GCS
 - Local
 
-If defining local, terraform will be executed "fresh" each time. This works very well when the step is only executing scripts/binaries through `local-exec`.
+Terraform does not allow variables in a backend configuration. runiac fills these in before it runs Terraform, in `key`, `bucket`, `role_arn`, `prefix`, `resource_group_name`, `storage_account_name` and `path`:
 
-While you normally cannot use variable interpolation in typical Terraform backend configurations, runiac allows you some more flexibility
-in this area. Depending on which backend provider you are intending to use, the sections below detail which variables can be used in your
-configuration. These variables will be interpolated by runiac itself prior to executing Terraform.
+- `${var.runiac_environment}`
+- `${var.runiac_region}`
+- `${var.runiac_region_deploy_type}`: `primary` or `regional`
+- `${var.runiac_step}`
+- `${var.runiac_deployment_ring}`
+- `${var.runiac_target_account_id}`
+- `${var.core_account_ids_map.<name>}`: the ID of an account under `core_accounts`
+
+Use `${var.runiac_step}`, `${var.runiac_region}` and `${var.runiac_region_deploy_type}` in the name of the state, so that steps and regions do not share one. Use `${var.runiac_environment}` to keep environments apart. Copies made with `--local` or `--pull-request` get their own Terraform workspace.
+
+#### AzureRM
+
+```hcl-terraform
+terraform {
+  backend "azurerm" {
+    resource_group_name  = "my-state"
+    storage_account_name = "mystate"
+    container_name       = "tfstate"
+    key                  = "${var.runiac_environment}/${var.runiac_step}/${var.runiac_region_deploy_type}-${var.runiac_region}.tfstate"
+  }
+}
+```
 
 #### S3
-
-Supported variables for dynamic [`key`](https://www.terraform.io/docs/backends/types/s3.html#key), [`bucket`](https://www.terraform.io/docs/backends/types/s3.html#role_arn) or [`role_arn`](https://www.terraform.io/docs/backends/types/s3.html#bucket) configuration:
-
-- `${var.runiac_region_deploy_type}`: **required** in `key`
-- `${var.region}`: **required** in `key`
-- `${var.runiac_step}`
-- `${var.core_account_ids_map}`
-- `${var.runiac_target_account_id}`
-- `${var.runiac_deployment_ring}`
-- `${var.environment}`
-- `${local.namespace-}` (temporary backwards compatibility variable)
-
-Example Usage:
 
 ```hcl-terraform
 terraform {
   backend "s3" {
-    key      = "${var.runiac_target_account_id}/${local.namespace-}${var.runiac_step}/${var.runiac_region_deploy_type}-${var.region}.tfstate"
+    key      = "${var.runiac_target_account_id}/${var.runiac_environment}/${var.runiac_step}/${var.runiac_region_deploy_type}-${var.runiac_region}.tfstate"
     bucket   = "product-tfstate-${var.core_account_ids_map.runiac_deploy}"
     role_arn = "arn:aws:iam::${var.core_account_ids_map.runiac_deploy}:role/StateRole"
-    acl      = "bucket-owner-full-control"
     region   = "us-east-1"
     encrypt  = true
   }
@@ -227,24 +203,23 @@ terraform {
 
 #### GCS
 
-Supported variables for dynamic [`bucket and/or prefix`](https://www.terraform.io/docs/backends/types/gcs.html#configuration-variables) configuration:
-
-- `${var.gaia_region_deploy_type}`
-- `${var.region}`
-- `${var.gaia_step}`
-- `${var.core_account_ids_map}`
-- `${var.gaia_target_account_id}`
-- `${var.gaia_deployment_ring}`
-- `${var.environment}`
-- `${local.namespace-}` (temporary backwards compatibility variable)
-
-Example Usage:
-
 ```hcl-terraform
 terraform {
   backend "gcs" {
-    bucket  = "df-${var.environment}-tfstate"
-    prefix  = "infra/${var.gaia_deployment_ring}/${var.gaia_region_deploy_type}/${var.region}/${local.namespace-}infra.tfstate"
+    bucket = "df-${var.runiac_environment}-tfstate"
+    prefix = "infra/${var.runiac_step}/${var.runiac_region_deploy_type}/${var.runiac_region}"
+  }
+}
+```
+
+#### Local
+
+Keep the state under `/runiac/tfstate`. That folder is saved in `.runiac/tfstate` on your machine. State in any other folder is gone when the container stops.
+
+```hcl-terraform
+terraform {
+  backend "local" {
+    path = "/runiac/tfstate/step1.tfstate"
   }
 }
 ```

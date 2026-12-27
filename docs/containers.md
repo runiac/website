@@ -19,7 +19,7 @@ Mappings:
 
 ### Persisting Local Terraform State
 
-To ensure consecutive runiac deploys persist terraform state stored locally, runiac will volume map the `/runiac` directory of the container.
+To ensure consecutive runiac deploys persist terraform state stored locally, runiac maps `.runiac/tfstate` on your machine to `/runiac/tfstate` in the container.
 
 ### Entrypoint
 
