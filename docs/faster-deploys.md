@@ -10,10 +10,11 @@ runiac saves time in two ways: it downloads everything once before the first ste
 Before the first step, runiac reads every step and downloads the Terraform providers and Git modules that they need. Each one is downloaded once, and kept in `.runiac/mirror` for the next run.
 
 - Delete `.runiac/mirror` to get newer versions within the same version constraints.
-- What cannot be downloaded then, such as a module in a zip file or in a registry that needs a login, is left to Terraform. The log names it.
-- Use `fetch_strict: true` or `--fetch-strict` to stop the run instead, and `fetch: false` or `--fetch=false` to let every step download its own.
+- Modules that cannot be saved for every step, such as repositories with Git submodules and sources with a variable, are downloaded by Terraform before the first step, in every run.
+- An archive without a checksum, such as a `.zip`, is downloaded when its step runs, because an earlier step can publish it. The run report lists what the steps still had to download.
+- Use `fetch_strict: true` or `--fetch-strict` to stop the run when something cannot be downloaded before the first step, and `fetch: false` or `--fetch=false` to let every step download its own.
 
-To download providers through your own mirror, see [where fetch gets providers](settings.md#where-fetch-gets-providers).
+For the details, see [how fetch gets modules](settings.md#how-fetch-gets-modules). To download providers through your own mirror, see [where fetch gets providers](settings.md#where-fetch-gets-providers).
 
 ## Steps that did not change
 
@@ -28,7 +29,7 @@ A step is always planned when it reads other data sources than the login, or fil
 
 A step that did not change is also skipped before `terraform init` when it is certain what that would use. Its folder then has no `.terraform`. runiac checks the step after its init instead when:
 
-- a provider or module of any step could not be fetched, or a module has Git submodules,
+- a provider could not be fetched, or the step has a module that was not saved for every step, such as an archive, a repository with Git submodules or a source with a variable,
 - the step or one of its modules has an `ephemeral`, `action` or `check` block,
 - the files in its `tests` folder mention Terraform, or
 - the backend is not `azurerm`, `s3` or `gcs`.

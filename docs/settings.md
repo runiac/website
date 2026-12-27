@@ -120,6 +120,21 @@ A network mirror only gives Terraform the checksum of the platform it downloads 
 
 A step that calls a local module folder that does not exist gets a warning, because its `terraform init` will fail unless an earlier step creates that folder. That step downloads its own modules and providers. It does not stop fetch from serving the other steps. With `fetch_strict`, the run fails before the first step instead.
 
+### How fetch gets modules
+
+`fetch` reads the modules of every step before the first step, also the modules that those call, and saves each Git repository once in `.runiac/mirror`. `terraform init` then copies them from there.
+
+Every step gets a module as it was before the first step. A module that an earlier step of the same run publishes to a Git repository is used from the next run on.
+
+Some modules cannot be saved for every step: repositories with Git submodules, and sources with a variable. Then runiac runs `terraform get` in the folder of each step that uses them, before the first step. Such a step does so in every run. Registries that need a login are read with Terraform too, with the credentials in the CLI config of the container.
+
+These are still downloaded when the step runs:
+
+- An archive, such as a `.zip`, because an earlier step can publish a new one at the same address. The Git modules that it calls are saved. An archive from a registry, or with a `checksum` in its address, is downloaded before the first step. With `fetch_strict`, the run fails for any other archive.
+- Modules with Git submodules in a step that has an `override` folder, because those files can change what it calls.
+
+What the steps still had to download after that is listed in the run report.
+
 ### For each environment
 
 These go under `environments`, below the name of an environment. `*` in a name matches any text. An exact name wins, then the longest pattern.
