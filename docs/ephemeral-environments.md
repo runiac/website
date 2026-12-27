@@ -13,8 +13,18 @@ Runiac provides easy to use cli arguments and conventionlized iac input variable
 
 ### Local Development
 
-Appending the `--local` to deploy will set the `runiac_namespace` input variable to the executing machine's name.
+Appending the `--local` to deploy will set the `runiac_namespace` input variable to your user name on the machine.
 
 ### Pull Requests
 
 Appending the `--pull-request {id}` argument to deploy will set the `runiac_namespace` input variable to the provided `{id}` value.
+
+### Clean up
+
+Pass the same arguments to `runiac destroy` to remove a temporary copy:
+
+```bash
+runiac destroy -e pr --pull-request 128
+```
+
+See [destroy an environment](destroy.md). To do this automatically when a pull request closes, see [GitHub Actions](github-actions.md).

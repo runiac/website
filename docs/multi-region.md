@@ -7,7 +7,7 @@ Runiac is designed from the ground up to enable multi-region deployments with cl
 
 > No more terraform loops or complex pipeline scripting.
 
-Runiac steps perform two types of deployments during a `runiac deploy`. One type is `primary`, the other type `regional`. To perform multi-region deployments we will focus on the `regional` deployment type. These types are described in more detail in the steps [documentation](/docs/steps#regional)
+Runiac steps perform two types of deployments during a `runiac deploy`. One type is `primary`, the other type `regional`. To perform multi-region deployments we will focus on the `regional` deployment type. These types are described in more detail in the steps [documentation](steps.md#regional)
 
 ![](/gif/tf-az-hello-world-multi-region-success.gif)
 
